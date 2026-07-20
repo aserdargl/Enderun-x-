@@ -1,0 +1,296 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f1ea;
+  --foreground: #17211d;
+  --muted: #66706b;
+  --line: #d8d2c7;
+  --panel: #fffdf8;
+  --ink: #17211d;
+  --accent: #0d7c66;
+  --accent-strong: #075948;
+  --warm: #c84f31;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0.55rem 0.72rem;
+}
+
+.app-shell {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: 22px;
+}
+
+.app-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  color: var(--accent-strong);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+
+.module-summary {
+  color: var(--muted);
+  font-size: 1rem;
+  margin-top: 8px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2.15rem, 4vw, 4.6rem);
+  font-weight: 780;
+  letter-spacing: 0;
+  line-height: 0.96;
+}
+
+h2 {
+  font-size: 0.95rem;
+  font-weight: 760;
+}
+
+.header-actions button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.equation-panel,
+.parameter-panel,
+.motion-panel,
+.graph-panel,
+.roadmap-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.equation-panel {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+}
+
+.equation-panel p,
+.panel-title-row span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.equation-panel strong {
+  display: block;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  margin-top: 4px;
+}
+
+.equation-panel span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--accent-strong);
+  padding: 0.45rem 0.7rem;
+}
+
+.workspace-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 330px minmax(0, 1fr);
+}
+
+.parameter-panel {
+  align-self: start;
+  padding: 16px;
+}
+
+.preset-row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+  margin: 14px 0 18px;
+}
+
+.preset-row button:hover,
+button:hover {
+  border-color: var(--accent);
+}
+
+.parameter-list {
+  display: grid;
+  gap: 16px;
+}
+
+.parameter-control {
+  display: grid;
+  gap: 8px;
+}
+
+.parameter-control span,
+.panel-title-row {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.parameter-control b {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.parameter-control input {
+  accent-color: var(--accent);
+  width: 100%;
+}
+
+.visual-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.motion-panel,
+.graph-panel,
+.roadmap-panel {
+  padding: 16px;
+}
+
+.motion-stage {
+  background: linear-gradient(#faf8f2 0 0) padding-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 310px;
+  margin-top: 14px;
+  overflow: hidden;
+  position: relative;
+}
+
+.wall {
+  background: repeating-linear-gradient(135deg, #24312d 0 5px, #3c4945 5px 10px);
+  height: 188px;
+  left: 52px;
+  position: absolute;
+  top: 58px;
+  width: 18px;
+}
+
+.spring {
+  background: repeating-linear-gradient(90deg, transparent 0 12px, var(--warm) 12px 17px, transparent 17px 28px);
+  height: 48px;
+  left: 78px;
+  position: absolute;
+  top: 132px;
+}
+
+.mass {
+  align-items: center;
+  background: #17211d;
+  border-radius: 8px;
+  box-shadow: 0 18px 38px rgba(23, 33, 29, 0.22);
+  display: flex;
+  height: 82px;
+  position: absolute;
+  top: 116px;
+}
+
+.mass::after {
+  color: #ffffff;
+  content: "m";
+  font-size: 1.4rem;
+  font-weight: 760;
+  margin: auto;
+}
+
+.track {
+  background: var(--line);
+  bottom: 86px;
+  height: 2px;
+  left: 70px;
+  position: absolute;
+  right: 70px;
+}
+
+.graph-panel svg {
+  display: block;
+  height: auto;
+  margin-top: 12px;
+  width: 100%;
+}
+
+.graph-panel line {
+  stroke: #d5cec1;
+  stroke-width: 1.5;
+}
+
+.graph-panel polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.roadmap-panel {
+  color: var(--muted);
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+}
+
+.roadmap-panel h2 {
+  color: var(--ink);
+  min-width: 130px;
+}
+
+@media (max-width: 860px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .app-header,
+  .equation-panel,
+  .roadmap-panel {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .motion-stage {
+    height: 260px;
+  }
+}
