@@ -182,7 +182,7 @@ test("keeps the learning home and serves the interactive network directly on its
   assert.doesNotMatch(`${networkPage}\n${styles}\n${copy}`, /KnowledgeGraphControls|KnowledgeGraphLegend|knowledge-network-panel|Reset view|Branch connection/);
 });
 
-test("opens Enderun Mobile directly beside Export image without restoring the iframe route", async () => {
+test("opens Enderun Mobile beside Export image and redirects the legacy iframe route", async () => {
   const [homeResponse, mobileResponse, header, constants, styles] = await Promise.all([
     render(),
     render("/enderun-mobile"),
@@ -195,7 +195,8 @@ test("opens Enderun Mobile directly beside Export image without restoring the if
   assert.match(header, /UI_COPY\.exportAction[\s\S]*className="mobile-app-action"/);
   assert.match(header, /href=\{MOBILE_APP_SOURCE\}[\s\S]*target="_blank"/);
   assert.match(styles, /\.mobile-app-action\s*{[\s\S]*width:\s*34px/);
-  assert.equal(mobileResponse.status, 404);
+  assert.equal(mobileResponse.status, 308);
+  assert.match(mobileResponse.headers.get("location"), /ais-pre-.+\.run\.app/);
   assert.doesNotMatch(`${header}\n${constants}`, /MOBILE_APP_ROUTE|iframe|geolocation/);
 });
 
