@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { LogOut, User, Award, Video, RefreshCw, X, Shield, Edit3 } from 'lucide-react';
+import { LogOut, User, Award, Video, X, Shield, Edit3 } from 'lucide-react';
 import { UserRole, UserProfile } from '../types';
 import { ScholarIcon } from './icons/ScholarIcon';
 
