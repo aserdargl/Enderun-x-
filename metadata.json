@@ -1,6 +1,6 @@
 {
-  "name": "Eşzamanlı Akıllı Sınıf",
-  "description": "Öğretmenler ile öğrencilerin canlı ekran senkronizasyonu sağladığı, süre kısıtlamalı kilitli sınavların ve oylamaların yapıldığı akıllı sınıf uygulaması.",
+  "name": "Enderun",
+  "description": "Öğretmenler ile öğrencilerin canlı ekran senkronizasyonu sağladığı, süre kısıtlamalı kilitli sınavların ve oylamaların yapıldığı Enderun ders uygulaması.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

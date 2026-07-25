@@ -8,6 +8,7 @@ export type UserRole = 'teacher' | 'student';
 export interface UserProfile {
   id: string;
   name: string;
+  title?: string; // Akademik ünvan: Prof. Dr., Doç. Dr., Dr. Öğr. Üyesi vb.
   email: string;
   role: UserRole;
   createdAt: any;
@@ -27,7 +28,9 @@ export interface Classroom {
   name: string;
   teacherId: string;
   teacherName: string;
-  code: string; // 6-digit Join Code
+  teacherTitle?: string;
+  code: string; // Öğretim elemanının belirlediği veya otomatik üretilen katılım kilit kodu
+  lockModeActive?: boolean; // Sınıf geneli Lockdown / Odak Kilidi modu
   activeSession?: ActiveSession;
   createdAt: any;
 }
@@ -43,17 +46,26 @@ export interface Material {
   createdAt: any;
 }
 
+export interface PollQuestion {
+  id: string;
+  text: string;
+  options: string[];
+}
+
 export interface Poll {
   id: string;
-  question: string;
-  options: string[];
+  title?: string;
+  question?: string; // Fallback single question text
+  options?: string[]; // Fallback single question options
+  questions?: PollQuestion[]; // Multi-question support
   createdAt: any;
 }
 
 export interface PollResponse {
   id: string; // studentUid
   studentName: string;
-  selectedOption: string;
+  selectedOption?: string; // Fallback single choice
+  answers?: Record<string, string>; // questionId -> selectedOptionText
   submittedAt: any;
 }
 
@@ -69,6 +81,7 @@ export interface Exam {
   id: string;
   title: string;
   questions: Question[];
+  isLockdownExam?: boolean; // Sert Kilitli Sınav Modu
   createdAt: any;
 }
 
@@ -78,6 +91,8 @@ export interface ExamResult {
   answers: Record<string, number>; // questionId -> selectedOptionIndex
   score: number; // percentage or correct count
   strikes: number; // tab blurs / application context lost counts
+  isLockedOut?: boolean; // Odak ihlali nedeniyle kilitlendi mi
+  lastViolationAt?: any; // Son odak kaybı zaman damgası
   isCompleted: boolean;
   submittedAt: any;
 }
@@ -105,5 +120,7 @@ export interface ClassroomStudent {
   name: string;
   isOnline: boolean;
   isFocused: boolean; // tab browser active focus state
+  violationsCount?: number; // Toplam sekmeyi terk etme / kilit ihlali sayısı
+  lastViolationAt?: any; // Son odak kaybı zamanı
   lastActiveAt: any;
 }

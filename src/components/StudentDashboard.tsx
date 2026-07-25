@@ -32,16 +32,24 @@ import {
   ExternalLink,
   ChevronRight,
   UserCheck,
+  QrCode,
+  Camera,
+  Upload,
+  X,
+  ShieldAlert,
+  Key,
 } from 'lucide-react';
+import { Html5Qrcode } from 'html5-qrcode';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { Classroom, Material, Poll, PollResponse, Exam, Question, ExamResult, Homework, HomeworkSubmission } from '../types';
+import { Classroom, Material, Poll, PollResponse, Exam, Question, ExamResult, Homework, HomeworkSubmission, UserRole } from '../types';
 
 interface StudentDashboardProps {
   currentUser: any;
   userProfile: any;
+  onSwitchRole?: (newRole: UserRole, newTitle?: string, newName?: string) => Promise<void>;
 }
 
-export default function StudentDashboard({ currentUser, userProfile }: StudentDashboardProps) {
+export default function StudentDashboard({ currentUser, userProfile, onSwitchRole }: StudentDashboardProps) {
   // Navigation
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [selectedClassroom, setSelectedClassroom] = useState<Classroom | null>(null);
@@ -51,6 +59,12 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
   const [joinCode, setJoinCode] = useState('');
   const [joinError, setJoinError] = useState('');
   const [isJoining, setIsJoining] = useState(false);
+
+  // QR Scanner Modal State
+  const [showQrScanner, setShowQrScanner] = useState(false);
+  const [qrScanning, setQrScanning] = useState(false);
+  const [qrError, setQrError] = useState('');
+  const qrRegionId = 'student-qr-code-scanner-region';
 
   // Dynamic Class Resource updates
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -63,6 +77,7 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
   const [activePoll, setActivePoll] = useState<Poll | null>(null);
   const [pollVotedState, setPollVotedState] = useState<string | null>(null);
   const [activePollResponses, setActivePollResponses] = useState<any[]>([]);
+  const [multiPollAnswers, setMultiPollAnswers] = useState<Record<string, string>>({});
 
   // Active exam state
   const [activeExam, setActiveExam] = useState<Exam | null>(null);
@@ -75,6 +90,25 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
 
   // Submissions input
   const [homeworkInputs, setHomeworkInputs] = useState<Record<string, { answer: string; link: string }>>({});
+  const [teacherWarningMessage, setTeacherWarningMessage] = useState<string>('');
+
+  // Play audio tone on focus loss
+  const playStudentFocusLossTone = () => {
+    try {
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(330, audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    } catch (_) {}
+  };
 
   // Classroom ref to avoid stale closures in event listeners
   const classroomRef = useRef<Classroom | null>(null);
@@ -180,6 +214,7 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
 
     const handleBlur = () => {
       updatePresence(false);
+      playStudentFocusLossTone();
       const currentCls = classroomRef.current;
       const currentExam = activeExamRef.current;
       const currentExamFinished = examFinishedRef.current;
@@ -328,18 +363,42 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
       setStudents(ulist);
     });
 
+    // 5. My own student document monitor (for live teacher warning messages)
+    const unsubMyPresence = onSnapshot(presenceRef, (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.warningMessage) {
+          setTeacherWarningMessage(data.warningMessage);
+        } else {
+          setTeacherWarningMessage('');
+        }
+      }
+    });
+
     return () => {
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('blur', handleBlur);
       unsubClass();
       unsubHw();
       unsubPresence();
+      unsubMyPresence();
       if (unsubExamResult) unsubExamResult();
       if (unsubPollResponses) unsubPollResponses();
       // Set student offline on leave
       setDoc(presenceRef, { isOnline: false }, { merge: true });
     };
   }, [selectedClassroom?.id]);
+
+  const handleDismissTeacherWarning = async () => {
+    if (!selectedClassroom || !currentUser) return;
+    const presenceRef = doc(db, 'classrooms', selectedClassroom.id, 'students', currentUser.uid);
+    try {
+      await setDoc(presenceRef, { warningMessage: null }, { merge: true });
+      setTeacherWarningMessage('');
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   // Exam Countdown clock ticked by react interval!
   useEffect(() => {
@@ -384,20 +443,19 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
     }
   };
 
-  // Action: Join Classroom by entering Code
-  const handleJoinByCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!joinCode.trim() || !currentUser) return;
+  // Action: Join Classroom by Code String
+  const handleJoinWithCodeString = async (codeToJoin: string) => {
+    if (!codeToJoin.trim() || !currentUser) return;
 
     setJoinError('');
     setIsJoining(true);
 
     try {
-      const q = query(collection(db, 'classrooms'), where('code', '==', joinCode.trim()));
+      const q = query(collection(db, 'classrooms'), where('code', '==', codeToJoin.trim()));
       const snap = await getDocs(q);
 
       if (snap.empty) {
-        setJoinError('Hatalı sınıf kodu! Lütfen hocanızdan aldığınız 6 haneli kodu kontrol edin.');
+        setJoinError('Hatalı sınıf kodu veya katılım şifresi! Lütfen öğretim elemanınızdan aldığınız kodu kontrol edin.');
         setIsJoining(false);
         return;
       }
@@ -405,8 +463,8 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
       // Found code! Now save in localStorage
       const joinedCodesStr = localStorage.getItem(`joined_classes_${currentUser.uid}`) || '[]';
       const joinedCodes: string[] = JSON.parse(joinedCodesStr);
-      if (!joinedCodes.includes(joinCode.trim())) {
-        joinedCodes.push(joinCode.trim());
+      if (!joinedCodes.includes(codeToJoin.trim())) {
+        joinedCodes.push(codeToJoin.trim());
         localStorage.setItem(`joined_classes_${currentUser.uid}`, JSON.stringify(joinedCodes));
       }
 
@@ -421,21 +479,91 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
     }
   };
 
-  // Action: Cast vote during active quick poll
-  const handleVotePoll = async (option: string) => {
+  // URL ?joinCode=... Listener
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const codeFromUrl = params.get('joinCode');
+    if (codeFromUrl && currentUser) {
+      setJoinCode(codeFromUrl);
+      handleJoinWithCodeString(codeFromUrl);
+    }
+  }, [currentUser]);
+
+  // QR Code Scanner Handlers
+  const startQrScanner = async () => {
+    setQrError('');
+    setQrScanning(true);
+    try {
+      const html5QrCode = new Html5Qrcode(qrRegionId);
+      await html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          html5QrCode.stop().then(() => {
+            setShowQrScanner(false);
+            setQrScanning(false);
+            let code = decodedText;
+            if (decodedText.includes('joinCode=')) {
+              try {
+                const url = new URL(decodedText);
+                code = url.searchParams.get('joinCode') || decodedText;
+              } catch (_) {}
+            }
+            handleJoinWithCodeString(code);
+          }).catch(console.error);
+        },
+        () => {}
+      );
+    } catch (err) {
+      setQrError('Kamera başlatılamadı. Kamera izinlerinizi kontrol edin veya galeri fotoğrafı yükleyin.');
+      setQrScanning(false);
+    }
+  };
+
+  const handleFileUploadQr = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    try {
+      const html5QrCode = new Html5Qrcode(qrRegionId);
+      const decodedText = await html5QrCode.scanFile(file, true);
+      let code = decodedText;
+      if (decodedText.includes('joinCode=')) {
+        try {
+          const url = new URL(decodedText);
+          code = url.searchParams.get('joinCode') || decodedText;
+        } catch (_) {}
+      }
+      setShowQrScanner(false);
+      handleJoinWithCodeString(code);
+    } catch (err) {
+      setQrError('Görseldeki QR kod okunamadı. Lütfen net bir fotoğraf seçin.');
+    }
+  };
+
+  // Action: Join Classroom by entering Code
+  const handleJoinByCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleJoinWithCodeString(joinCode);
+  };
+
+  // Action: Cast vote during active poll (single or multi-question)
+  const handleVotePoll = async (optionOrAnswers: string | Record<string, string>) => {
     if (!selectedClassroom || !activePoll || !currentUser) return;
 
     const path = `classrooms/${selectedClassroom.id}/polls/${activePoll.id}/responses/${currentUser.uid}`;
+    const selectedText = typeof optionOrAnswers === 'string' ? optionOrAnswers : Object.values(optionOrAnswers).join(', ');
+    
     const vote: PollResponse = {
       id: currentUser.uid,
       studentName: currentUser.displayName || userProfile?.name || 'Öğrenci',
-      selectedOption: option,
+      selectedOption: selectedText,
+      answers: typeof optionOrAnswers === 'object' ? optionOrAnswers : undefined,
       submittedAt: new Date().toISOString(),
     };
 
     try {
       await setDoc(doc(db, 'classrooms', selectedClassroom.id, 'polls', activePoll.id, 'responses', currentUser.uid), vote);
-      setPollVotedState(option);
+      setPollVotedState(selectedText || 'Gönderildi');
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
     }
@@ -548,6 +676,31 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col" id="student-dashboard-viewport">
+      {/* Teacher Warning Banner Overlay */}
+      {teacherWarningMessage && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[150] max-w-lg w-full px-4 animate-in slide-in-from-top duration-300">
+          <div className="bg-amber-500 text-slate-950 p-4 rounded-2xl shadow-2xl border-2 border-amber-300 flex items-start gap-3">
+            <div className="bg-slate-950 text-amber-400 p-2 rounded-xl flex-shrink-0 mt-0.5">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div className="flex-1">
+              <span className="font-extrabold text-xs uppercase tracking-wider block text-slate-900 mb-0.5">
+                ÖĞRETMENİNİZDEN CANLI ODAK UYARISI
+              </span>
+              <p className="text-xs font-semibold leading-relaxed">
+                "{teacherWarningMessage}"
+              </p>
+            </div>
+            <button
+              onClick={handleDismissTeacherWarning}
+              className="bg-slate-950 text-white font-bold text-xs px-3 py-1.5 rounded-xl hover:bg-slate-850 transition cursor-pointer flex-shrink-0"
+            >
+              Anladım
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* CENTRAL STATE LOCK MODE SHIELD */}
       {selectedClassroom?.lockModeActive && (
         <div className="fixed inset-0 bg-slate-950/95 flex flex-col items-center justify-center z-[110] p-6 text-center backdrop-blur-lg animate-fadeIn" id="central-lockdown-shield">
@@ -558,7 +711,7 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
             EKRAN KİLİTLİ / ODAK MODU AKTİF
           </h2>
           <p className="text-slate-400 text-xs sm:text-sm max-w-md mb-8 leading-relaxed font-light">
-            Öğretmeniniz, ders akışını ve materyalleri takip etmeniz için akıllı ekran kilidini devreye aldı. Başka pencerelere veya uygulamalara geçiş yapmanız durumunda ihlal kaydı oluşturulacaktır.
+            Öğretmeniniz, ders akışını ve materyalleri takip etmeniz için Enderun kilit modunu devreye aldı. Başka pencerelere veya uygulamalara geçiş yapmanız durumunda ihlal kaydı oluşturulacaktır.
           </p>
           
           <div className="grid grid-cols-2 gap-4 max-w-sm w-full mb-8">
@@ -605,6 +758,34 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
         
+        {/* Teacher Role Warning Alert */}
+        {userProfile?.role === 'teacher' && (
+          <div className="mb-6 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm animate-in fade-in">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 bg-amber-500 text-white rounded-xl font-bold flex-shrink-0 mt-0.5">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-amber-900 text-sm font-sans">
+                  Şu Anda Öğretim Elemanı Rolündesiniz!
+                </h4>
+                <p className="text-xs text-amber-800 leading-relaxed mt-0.5">
+                  Sınıflara katılım ve canlı ders takibi öğrenci katılım ekranıdır. Bu dersi öğrenci gözüyle deneyimlemek için tek tıkla rolünüzü 'Öğrenci' olarak değiştirebilirsiniz.
+                </p>
+              </div>
+            </div>
+            {onSwitchRole && (
+              <button
+                onClick={() => onSwitchRole('student')}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>Rolümü Öğrenci Olarak Değiştir</span>
+              </button>
+            )}
+          </div>
+        )}
+        
         {/* Main layout grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
@@ -617,28 +798,42 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
                 <GraduationCap className="w-5 h-5 text-indigo-600" />
                 Sınıfa Bağlan (Katıl)
               </h2>
-              <p className="text-slate-400 text-xs mb-4">Öğretmeninizden aldığınız 6 haneli sınıf katılım kodunu girin.</p>
+              <p className="text-slate-400 text-xs mb-4">Öğretim elemanınızdan aldığınız katılım kodunu veya şifreyi girin.</p>
               
               <form onSubmit={handleJoinByCode} className="space-y-3">
                 <input
                   type="text"
                   required
-                  maxLength={6}
-                  placeholder="Hoca Sınıf Kodu (Örn: 481920)"
+                  placeholder="Sınıf Şifresi / Kodu (Örn: MAT101)"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value)}
-                  className="w-full text-center tracking-widest font-mono text-base font-bold bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-505 focus:ring-indigo-500 p-2.5 rounded-xl transition"
+                  className="w-full text-center tracking-widest font-mono text-sm font-bold bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 p-2.5 rounded-xl transition"
                 />
 
                 {joinError && <p className="text-red-500 text-xs font-semibold">{joinError}</p>}
 
-                <button
-                  type="submit"
-                  disabled={isJoining}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition text-xs shadow-sm shadow-indigo-100 cursor-pointer"
-                >
-                  {isJoining ? 'Bağlanıyor...' : 'Ders Sınıfına Katıl'}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={isJoining}
+                    className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition text-xs shadow-sm shadow-indigo-100 cursor-pointer"
+                  >
+                    {isJoining ? 'Bağlanıyor...' : 'Sınıfa Katıl'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQrScanner(true);
+                      startQrScanner();
+                    }}
+                    className="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-2.5 rounded-xl transition text-xs flex items-center gap-1.5 cursor-pointer"
+                    title="QR Kod Okutarak Katıl"
+                  >
+                    <QrCode className="w-4 h-4" />
+                    <span>QR Okut</span>
+                  </button>
+                </div>
               </form>
             </div>
 
@@ -665,7 +860,9 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
                       >
                         <div className="space-y-1">
                           <span className="font-bold text-slate-800 block text-sm">{cls.name}</span>
-                          <span className="text-[10px] text-slate-400 font-medium block">Hoca: {cls.teacherName}</span>
+                          <span className="text-[10px] text-slate-400 font-medium block">
+                            Öğretim Elemanı: {[cls.teacherTitle, cls.teacherName].filter(Boolean).join(' ')}
+                          </span>
                         </div>
 
                         {isClassLive ? (
@@ -711,7 +908,7 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
                     <div className="flex items-center space-x-2 text-xs">
                       {/* Subtab selection */}
                       {[
-                        { id: 'sync', name: 'Canlı Sınıf', icon: Sparkles },
+                        { id: 'sync', name: 'Enderun Canlı Ders', icon: Sparkles },
                         { id: 'homework', name: 'Ödevlerim', icon: ClipboardList },
                       ].map((sub) => {
                         const Icon = sub.icon;
@@ -747,7 +944,7 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
                           <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 mb-3 animate-pulse">
                             <Clock className="w-6 h-6" />
                           </div>
-                          <h4 className="text-sm font-bold text-slate-800 mb-1 font-sans">Eşzamanlı Yayın Bekleniyor</h4>
+                          <h4 className="text-sm font-bold text-slate-800 mb-1 font-sans">Enderun Canlı Yayın Bekleniyor</h4>
                           <p className="text-xs max-w-xs leading-relaxed">
                             Telefonunuz şu anda hocanın tam kontrolünde! Hoca panosundan hangi materyali, anketi veya sınavı açarsa o anlık olarak önünüze yansır.
                           </p>
@@ -828,54 +1025,114 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
                       {activePoll && (
                         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4 animate-fadeIn">
                           <div className="flex justify-between items-center pb-3 border-b border-indigo-100">
-                            <span className="text-xs font-bold text-indigo-500 uppercase tracking-widest block flex items-center gap-1">
+                            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest block flex items-center gap-1 font-sans">
                               <HelpCircle className="w-4 h-4 text-indigo-500 animate-pulse" />
-                              HOCANIZDAN ANLIK SORU var!
+                              CANLI ANKET: {activePoll.title || activePoll.question}
                             </span>
+                            {activePoll.questions && activePoll.questions.length > 1 && (
+                              <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                {activePoll.questions.length} Soru
+                              </span>
+                            )}
                           </div>
 
-                          <h3 className="text-base font-bold text-slate-800 font-sans mb-4">{activePoll.question}</h3>
-
-                          {pollVotedState ? (
-                            <div className="space-y-4">
-                              <div className="bg-indigo-50/50 border border-indigo-100/50 p-3 rounded-xl text-indigo-800 text-xs font-semibold">
-                                Cevabınızı gönderdiniz: <span className="font-bold underline">{pollVotedState}</span>
-                              </div>
-
-                              {/* Realtime progress */}
-                              <div className="space-y-3 pt-2 text-xs">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Sınıf oy dağılımı:</span>
-                                {activePoll.options.map((opt) => {
-                                  const votesCount = activePollResponses.filter(r => r.selectedOption === opt).length;
-                                  const pct = activePollResponses.length > 0 ? Math.round((votesCount / activePollResponses.length) * 100) : 0;
-                                  return (
-                                    <div key={opt} className="space-y-1">
-                                      <div className="flex justify-between font-medium text-slate-600">
-                                        <span>{opt}</span>
-                                        <span>%{pct} ({votesCount} Kişi)</span>
-                                      </div>
-                                      <div className="w-full bg-slate-100 rounded-full h-2">
-                                        <div
-                                          className="bg-indigo-505 bg-indigo-500 h-2 rounded-full transition-all duration-300"
-                                          style={{ width: `${pct}%` }}
-                                        ></div>
+                          {/* Check if multi-question poll or single-question poll */}
+                          {activePoll.questions && activePoll.questions.length > 0 ? (
+                            <div className="space-y-6">
+                              {pollVotedState ? (
+                                <div className="space-y-4">
+                                  <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl text-emerald-900 text-xs font-semibold flex items-center gap-2">
+                                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                                    Tüm sorulara cevaplarınız iletildi! Teşekkürler.
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="space-y-6">
+                                  {activePoll.questions.map((q, qIdx) => (
+                                    <div key={q.id || qIdx} className="bg-slate-50 border border-slate-200/80 p-4 rounded-xl space-y-3">
+                                      <h4 className="text-sm font-bold text-slate-800">
+                                        {qIdx + 1}. {q.text}
+                                      </h4>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        {q.options.map((opt) => {
+                                          const isSelected = multiPollAnswers[q.id || `q_${qIdx}`] === opt;
+                                          return (
+                                            <button
+                                              key={opt}
+                                              type="button"
+                                              onClick={() => setMultiPollAnswers({ ...multiPollAnswers, [q.id || `q_${qIdx}`]: opt })}
+                                              className={`text-left p-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                                                isSelected
+                                                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                              }`}
+                                            >
+                                              {opt}
+                                            </button>
+                                          );
+                                        })}
                                       </div>
                                     </div>
-                                  );
-                                })}
-                              </div>
+                                  ))}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleVotePoll(multiPollAnswers)}
+                                    disabled={Object.keys(multiPollAnswers).length < activePoll.questions.length}
+                                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs transition disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer shadow-sm"
+                                  >
+                                    Cevapları Gönder ({Object.keys(multiPollAnswers).length}/{activePoll.questions.length})
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           ) : (
-                            <div className="grid grid-cols-1 gap-2.5">
-                              {activePoll.options.map((opt) => (
-                                <button
-                                  key={opt}
-                                  onClick={() => handleVotePoll(opt)}
-                                  className="w-full text-left bg-indigo-50 hover:bg-indigo-100/80 active:scale-[0.99] transition border border-indigo-100 p-4 rounded-xl text-indigo-900 font-bold text-xs"
-                                >
-                                  {opt}
-                                </button>
-                              ))}
+                            /* Single Question Poll */
+                            <div>
+                              <h3 className="text-base font-bold text-slate-800 font-sans mb-4">{activePoll.question}</h3>
+
+                              {pollVotedState ? (
+                                <div className="space-y-4">
+                                  <div className="bg-indigo-50/50 border border-indigo-100/50 p-3 rounded-xl text-indigo-800 text-xs font-semibold">
+                                    Cevabınızı gönderdiniz: <span className="font-bold underline">{pollVotedState}</span>
+                                  </div>
+
+                                  {/* Realtime progress */}
+                                  <div className="space-y-3 pt-2 text-xs">
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Sınıf oy dağılımı:</span>
+                                    {activePoll.options.map((opt) => {
+                                      const votesCount = activePollResponses.filter(r => r.selectedOption === opt).length;
+                                      const pct = activePollResponses.length > 0 ? Math.round((votesCount / activePollResponses.length) * 100) : 0;
+                                      return (
+                                        <div key={opt} className="space-y-1">
+                                          <div className="flex justify-between font-medium text-slate-600">
+                                            <span>{opt}</span>
+                                            <span>%{pct} ({votesCount} Kişi)</span>
+                                          </div>
+                                          <div className="w-full bg-slate-100 rounded-full h-2">
+                                            <div
+                                              className="bg-indigo-500 h-2 rounded-full transition-all duration-300"
+                                              style={{ width: `${pct}%` }}
+                                            ></div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="grid grid-cols-1 gap-2.5">
+                                  {activePoll.options.map((opt) => (
+                                    <button
+                                      key={opt}
+                                      onClick={() => handleVotePoll(opt)}
+                                      className="w-full text-left bg-indigo-50 hover:bg-indigo-100/80 active:scale-[0.99] transition border border-indigo-100 p-4 rounded-xl text-indigo-900 font-bold text-xs cursor-pointer"
+                                    >
+                                      {opt}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1042,6 +1299,64 @@ export default function StudentDashboard({ currentUser, userProfile }: StudentDa
         </div>
 
       </div>
+
+      {/* QR Code Camera Reader Modal */}
+      {showQrScanner && (
+        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center relative shadow-2xl animate-in zoom-in duration-150">
+            <button
+              onClick={() => {
+                setShowQrScanner(false);
+                setQrScanning(false);
+              }}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="bg-indigo-50 text-indigo-600 p-3 rounded-2xl w-max mx-auto mb-2">
+              <QrCode className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-lg font-bold text-slate-900 font-sans tracking-tight mb-1">
+              QR Kod Okuyucu
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">
+              Öğretim elemanınızın projeksiyonda paylaştığı QR kodu kameraya gösterin veya galeriden fotoğraf yükleyin.
+            </p>
+
+            <div id={qrRegionId} className="w-full bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden min-h-[220px] flex flex-col items-center justify-center mb-4 relative">
+              {!qrScanning && (
+                <button
+                  type="button"
+                  onClick={startQrScanner}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition cursor-pointer flex items-center gap-2"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Kamerayı Başlat</span>
+                </button>
+              )}
+            </div>
+
+            {qrError && (
+              <p className="text-xs text-red-500 font-semibold mb-3">{qrError}</p>
+            )}
+
+            <div className="pt-2 border-t border-slate-100">
+              <label className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-2">
+                <Upload className="w-4 h-4" />
+                <span>Fotoğraftan / Galeriden QR Yükle</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUploadQr}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
