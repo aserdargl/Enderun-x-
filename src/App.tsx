@@ -11,7 +11,7 @@ import { UserProfile, UserRole } from './types';
 import Navbar from './components/Navbar';
 import TeacherDashboard from './components/TeacherDashboard';
 import StudentDashboard from './components/StudentDashboard';
-import { GraduationCap, Video, Users, LogIn, Sparkles, BookOpen } from 'lucide-react';
+import { Video, Users, LogIn, Sparkles, BookOpen } from 'lucide-react';
 import { ScholarIcon } from './components/icons/ScholarIcon';
 
 export default function App() {
