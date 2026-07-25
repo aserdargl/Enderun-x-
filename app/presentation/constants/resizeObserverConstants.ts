@@ -1,0 +1,1 @@
+export const RESIZE_SCALE_EPSILON = 0.0001;

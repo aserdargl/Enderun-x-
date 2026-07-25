@@ -1,0 +1,4 @@
+export const VIEWPORT_DESIGN_WIDTH_PX = 1440;
+export const VIEWPORT_FIT_GUTTER_PX = 8;
+export const VIEWPORT_FIT_MAX_SCALE = 1;
+

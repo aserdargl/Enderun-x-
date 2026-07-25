@@ -1,0 +1,197 @@
+.knowledge-network-page {
+  min-height: 100vh;
+  padding: 22px var(--edge-gutter) 34px;
+  width: 100%;
+}
+
+.knowledge-network-intro {
+  align-items: end;
+  display: flex;
+  gap: 28px;
+  justify-content: space-between;
+  padding: 30px 0 24px;
+}
+
+.knowledge-network-intro > div {
+  max-width: 780px;
+}
+
+.knowledge-network-intro p {
+  color: var(--accent-strong);
+  font-size: var(--minimum-font-size);
+  font-weight: 760;
+  letter-spacing: 0.08em;
+}
+
+.knowledge-network-intro h2 {
+  font-size: 2.2rem;
+  margin-top: 6px;
+}
+
+.knowledge-network-intro span {
+  color: var(--muted);
+  display: block;
+  line-height: 1.55;
+  margin-top: 10px;
+}
+
+.knowledge-network-intro > a {
+  color: var(--accent-strong);
+  font-size: var(--minimum-font-size);
+  font-weight: 720;
+  text-decoration: none;
+}
+
+.knowledge-network-intro > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.knowledge-network-scroll {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--line) 62%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+  max-height: calc(100vh - 230px);
+  min-height: 560px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.knowledge-graph-scale {
+  position: relative;
+}
+
+.knowledge-graph-canvas {
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform-origin: top left;
+}
+
+.knowledge-graph-edges,
+.knowledge-graph-nodes {
+  inset: 0;
+  position: absolute;
+}
+
+.knowledge-graph-edges {
+  height: 100%;
+  overflow: visible;
+  width: 100%;
+}
+
+.knowledge-edge {
+  fill: none;
+  opacity: 0.28;
+  stroke: #9c978e;
+  stroke-width: 1.5;
+  transition: opacity 160ms ease, stroke-width 160ms ease;
+}
+
+.knowledge-edge.prerequisite {
+  marker-end: url(#knowledge-arrow);
+  stroke: #b46a2b;
+  stroke-dasharray: 7 5;
+}
+
+.knowledge-edge.relation {
+  stroke: #596f9f;
+  stroke-dasharray: 2 6;
+}
+
+.knowledge-edge.is-active {
+  opacity: 1;
+  stroke-width: 3;
+}
+
+#knowledge-arrow path {
+  fill: #b46a2b;
+}
+
+.knowledge-graph-node {
+  align-items: center;
+  background: #ffffff;
+  border-color: var(--line);
+  box-shadow: 0 3px 12px rgb(23 33 29 / 6%);
+  display: flex;
+  height: 54px;
+  justify-content: center;
+  line-height: 1.2;
+  padding: 8px 10px;
+  position: absolute;
+  text-align: center;
+  transition: opacity 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  width: 184px;
+}
+
+.knowledge-graph-node span {
+  font-size: 9.5pt;
+  font-weight: 680;
+}
+
+.knowledge-graph-node.subject {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #ffffff;
+}
+
+.knowledge-graph-node.simulation {
+  background: #f0f5f2;
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+}
+
+.knowledge-graph-node.is-dimmed {
+  opacity: 0.34;
+}
+
+.knowledge-graph-node:hover,
+.knowledge-graph-node.is-selected {
+  box-shadow: 0 7px 22px rgb(13 124 102 / 18%);
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.knowledge-graph-node.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 7px 22px rgb(13 124 102 / 18%);
+}
+
+.knowledge-node-menu-layer {
+  inset: 0;
+  position: fixed;
+  z-index: 100;
+}
+
+.knowledge-node-menu {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(23 33 29 / 16%);
+  min-width: 128px;
+  overflow: hidden;
+  position: fixed;
+}
+
+.knowledge-node-menu button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--minimum-font-size);
+  font-weight: 680;
+  padding: 9px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.knowledge-node-menu button:hover,
+.knowledge-node-menu button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 10%, #ffffff);
+  color: var(--accent-strong);
+  outline: none;
+}
+
+@media (max-width: 620px) {
+  .knowledge-network-page { padding: 16px; }
+  .knowledge-network-intro { align-items: flex-start; flex-direction: column; padding-top: 20px; }
+  .knowledge-network-intro h2 { font-size: 1.7rem; }
+  .knowledge-network-scroll { max-height: 64vh; min-height: 460px; }
+}

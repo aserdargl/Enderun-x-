@@ -2,13 +2,17 @@ import { TIME_STEP_SECONDS } from "../domain/constants/simulationConstants";
 import type { SimulationSample } from "../domain/entities/SimulationSample";
 import type { SpringMassState } from "../domain/entities/SpringMassState";
 import type { ISpringMassSolver } from "../domain/services/ISpringMassSolver";
+import type { ISpringMechanicsService } from "../domain/services/ISpringMechanicsService";
+import type { ISpringForceService, MotionDerivative } from "../domain/services/ISpringForceService";
 
-interface Derivative {
-  readonly position: number;
-  readonly velocity: number;
-}
+type Derivative = MotionDerivative;
 
 export class Rk4SpringMassSolver implements ISpringMassSolver {
+  public constructor(
+    private readonly mechanicsService: ISpringMechanicsService,
+    private readonly forceService: ISpringForceService,
+  ) {}
+
   /** Solves motion with a fourth-order Runge-Kutta integrator. */
   public solve(state: SpringMassState, durationSeconds: number): SimulationSample[] {
     const samples: SimulationSample[] = [];
@@ -48,9 +52,8 @@ export class Rk4SpringMassSolver implements ISpringMassSolver {
   }
 
   private derivative(state: SpringMassState, position: number, velocity: number): Derivative {
-    const springForce = -state.stiffnessNPerM * position;
-    const dampingForce = -state.dampingNsPerM * velocity;
-    return { position: velocity, velocity: (springForce + dampingForce) / state.massKg };
+    const mechanics = this.mechanicsService.calculate(state);
+    return this.forceService.calculate(state, mechanics, position, velocity);
   }
 
   private combine(
@@ -69,4 +72,3 @@ export class Rk4SpringMassSolver implements ISpringMassSolver {
     return current + (TIME_STEP_SECONDS / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
   }
 }
-

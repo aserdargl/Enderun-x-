@@ -1,0 +1,2 @@
+export const ENERGY_QUADRATIC_FACTOR = 0.5;
+

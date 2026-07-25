@@ -1,0 +1,3 @@
+export const PARAMETER_ZERO_VALUE = 0;
+export const PARAMETER_RANGE_PERCENT = 100;
+

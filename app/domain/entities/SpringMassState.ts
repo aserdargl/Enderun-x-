@@ -1,8 +1,19 @@
+import type { SystemOrientation } from "./SystemOrientation";
+
 export interface SpringMassState {
+  readonly orientation: SystemOrientation;
   readonly massKg: number;
-  readonly dampingNsPerM: number;
   readonly stiffnessNPerM: number;
+  readonly isStiffnessDerived: boolean;
+  readonly dampingNsPerM: number;
+  readonly frictionCoefficient: number;
+  readonly youngModulusGPa: number;
+  readonly poissonRatio: number;
+  readonly materialDensityKgPerM3: number;
+  readonly wireDiameterMm: number;
+  readonly meanCoilDiameterMm: number;
+  readonly activeCoilCount: number;
+  readonly freeLengthMm: number;
   readonly initialPositionM: number;
   readonly initialVelocityMPerS: number;
 }
-

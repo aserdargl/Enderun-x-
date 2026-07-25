@@ -1,0 +1,2 @@
+export const VECTOR_INDEPENDENCE_EPSILON = 0.000_001;
+

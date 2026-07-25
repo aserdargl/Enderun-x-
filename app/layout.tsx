@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Math } from "next/font/google";
 import "./globals.css";
+import "./learning-catalog.css";
+import "./learning-home.css";
+import "./knowledge-network.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const notoSansMath = Noto_Sans_Math({
+  fallback: ["STIX Two Math", "Cambria Math"],
+  subsets: ["latin", "math"],
+  variable: "--font-math",
+  weight: "400",
+});
 
 export const metadata: Metadata = {
   title: "Enderun",
@@ -15,8 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>{children}</body>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${notoSansMath.variable}`}>{children}</body>
     </html>
   );
 }
-

@@ -1,23 +1,26 @@
-import { SVG_GRAPH_HEIGHT, SVG_GRAPH_WIDTH } from "../../domain/constants/simulationConstants";
 import { UI_COPY } from "../../domain/constants/uiCopy";
+import type { SimulationMetricId } from "../../domain/entities/SimulationMetric";
+import type { SystemOrientation } from "../../domain/entities/SystemOrientation";
+import { GRAPH_LINE_MODES } from "../constants/graphConstants";
+import type { GraphMetricDefinition } from "../models/GraphMetricDefinition";
+import type { GraphRenderModel } from "../models/GraphRenderModel";
+import { StandardGraphPanel } from "./graphs/StandardGraphPanel";
 
 interface ResponseGraphProps {
-  readonly path: string;
+  readonly model: GraphRenderModel;
+  readonly metric: GraphMetricDefinition<SimulationMetricId>;
+  readonly metricOptions: readonly GraphMetricDefinition<SimulationMetricId>[];
+  readonly orientation: SystemOrientation;
+  readonly onMetricChange: (value: SimulationMetricId) => void;
+  readonly isStatic?: boolean;
+  readonly title?: string;
 }
 
-/** Renders the displacement response chart. */
+/** Adapts spring-mass response data to the central graph system. */
 export function ResponseGraph(props: ResponseGraphProps) {
-  return (
-    <section className="graph-panel">
-      <div className="panel-title-row">
-        <h2>{UI_COPY.graphTitle}</h2>
-        <span>{UI_COPY.graphUnit}</span>
-      </div>
-      <svg viewBox={`0 0 ${SVG_GRAPH_WIDTH} ${SVG_GRAPH_HEIGHT}`} role="img">
-        <line x1="18" y1="105" x2="622" y2="105" />
-        <polyline points={props.path} />
-      </svg>
-    </section>
-  );
+  const title = props.title ?? UI_COPY.graphTitle;
+  const mode = props.isStatic ? GRAPH_LINE_MODES.static : GRAPH_LINE_MODES.live;
+  const className = `${props.orientation}${props.isStatic ? " static-response-panel" : ""}`;
+  return <StandardGraphPanel className={className} metric={props.metric} metricOptions={props.metricOptions} mode={mode} model={props.model} onMetricChange={props.onMetricChange} title={title} xAxisLabel={UI_COPY.graphXAxis} />;
 }
 

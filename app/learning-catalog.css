@@ -1,0 +1,110 @@
+.catalog-rail {
+  align-self: start;
+  display: grid;
+  gap: var(--layout-gap);
+  grid-column: 1;
+  grid-row: 2 / span 2;
+}
+
+.learning-catalog,
+.catalog-details {
+  min-width: 0;
+  padding: var(--panel-padding);
+}
+
+.learning-catalog {
+  max-height: var(--learning-catalog-max-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.learning-catalog > h2 {
+  border-bottom: 1px solid var(--line);
+  height: var(--catalog-heading-row-height);
+}
+
+.subject-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.subject-trigger {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  display: flex;
+  font-size: var(--minimum-font-size);
+  font-weight: 700;
+  justify-content: space-between;
+  letter-spacing: 0.08em;
+  padding: 3px 0;
+  text-align: left;
+  text-transform: uppercase;
+  width: 100%;
+}
+
+.subject-trigger:hover,
+.subject-trigger[aria-expanded="true"] {
+  color: var(--accent-strong);
+}
+
+.subject-trigger i {
+  font-size: var(--minimum-font-size);
+  font-style: normal;
+}
+
+.foundation-list {
+  border-left: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  margin-top: 7px;
+  padding-left: 11px;
+}
+
+.foundation-link {
+  background: transparent;
+  border: 0;
+  font-size: var(--minimum-font-size);
+  font-weight: 650;
+  padding: 2px 0;
+  text-align: left;
+  width: 100%;
+}
+
+.foundation-link.is-empty {
+  color: color-mix(in srgb, var(--muted) 58%, var(--panel));
+}
+
+.foundation-link.has-content,
+.foundation-link.has-content:hover,
+.foundation-link.has-content.is-selected {
+  color: var(--ink);
+}
+
+.foundation-link:hover,
+.foundation-link.is-selected {
+  color: var(--accent-strong);
+}
+
+.foundation-link.is-selected { font-weight: 760; }
+
+.catalog-details > p {
+  color: var(--muted);
+  font-size: var(--minimum-font-size);
+  letter-spacing: 0.08em;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.catalog-details > h2 { margin-bottom: 12px; }
+
+.catalog-empty {
+  color: var(--muted);
+  display: block;
+  font-size: var(--minimum-font-size);
+  line-height: 1.45;
+}
+

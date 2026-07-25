@@ -1,0 +1,2 @@
+export const FLOATING_PANEL_VIEWPORT_MARGIN_PX = 8;
+

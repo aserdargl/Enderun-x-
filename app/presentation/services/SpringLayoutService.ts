@@ -1,26 +1,22 @@
-import {
-  MASS_BLOCK_BASE_LEFT_PX,
-  MASS_BLOCK_TRAVEL_PX,
-  MIN_VISIBLE_AMPLITUDE_M,
-} from "../../domain/constants/simulationConstants";
 import type { SimulationSample } from "../../domain/entities/SimulationSample";
+import { SYSTEM_ORIENTATIONS, type SystemOrientation } from "../../domain/entities/SystemOrientation";
+import type { MassAxisGeometryService } from "./MassAxisGeometryService";
 
 export class SpringLayoutService {
-  /** Calculates the current mass block position in pixels. */
-  public getMassLeft(samples: SimulationSample[], frameIndex: number): number {
+  public constructor(private readonly geometryService: MassAxisGeometryService) {}
+
+  /** Calculates the mass position along the active scene axis. */
+  public getMassPosition(samples: SimulationSample[], frameIndex: number, orientation: SystemOrientation, staticExtensionM: number): number {
     const sample = samples[frameIndex] ?? samples[0];
-    const amplitude = this.getAmplitude(samples);
-    return MASS_BLOCK_BASE_LEFT_PX + (sample.positionM / amplitude) * MASS_BLOCK_TRAVEL_PX;
+    return this.geometryService.getAxisPosition(sample?.positionM ?? 0, orientation, this.getStaticExtension(orientation, staticExtensionM));
   }
 
-  /** Calculates a spring width that tracks the mass block. */
-  public getSpringWidth(massLeft: number): number {
-    return Math.max(massLeft - 78, 72);
+  /** Calculates the mass-dependent vertical equilibrium position. */
+  public getEquilibriumPosition(orientation: SystemOrientation, staticExtensionM: number): number {
+    return this.geometryService.getAxisPosition(0, orientation, this.getStaticExtension(orientation, staticExtensionM));
   }
 
-  private getAmplitude(samples: SimulationSample[]): number {
-    const values = samples.map((sample) => Math.abs(sample.positionM));
-    return Math.max(...values, MIN_VISIBLE_AMPLITUDE_M);
+  private getStaticExtension(orientation: SystemOrientation, staticExtensionM: number): number {
+    return orientation === SYSTEM_ORIENTATIONS.vertical ? staticExtensionM : 0;
   }
 }
-
