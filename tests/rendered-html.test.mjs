@@ -182,6 +182,26 @@ test("keeps the learning home and serves the interactive network directly on its
   assert.doesNotMatch(`${networkPage}\n${styles}\n${copy}`, /KnowledgeGraphControls|KnowledgeGraphLegend|knowledge-network-panel|Reset view|Branch connection/);
 });
 
+test("opens Enderun Mobile from the home screen through one canonical route", async () => {
+  const [homeResponse, mobileResponse, launcher, mobilePage, constants] = await Promise.all([
+    render(),
+    render("/enderun-mobile"),
+    readFile(new URL("../app/presentation/components/EnderunMobileLauncher.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/presentation/components/EnderunMobilePage.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/domain/constants/mobileAppConstants.ts", import.meta.url), "utf8"),
+  ]);
+  const homeHtml = await homeResponse.text();
+  const mobileHtml = await mobileResponse.text();
+  assert.match(homeHtml, /Enderun Mobile/);
+  assert.match(launcher, /href=\{MOBILE_APP_ROUTE\}/);
+  assert.match(mobilePage, /src=\{MOBILE_APP_SOURCE\}/);
+  assert.match(mobilePage, /allow=\{MOBILE_APP_IFRAME_PERMISSIONS\}/);
+  assert.match(constants, /MOBILE_APP_ROUTE = "\/enderun-mobile"/);
+  assert.equal(mobileResponse.status, 200);
+  assert.match(mobileHtml, /<iframe/);
+  assert.doesNotMatch(`${launcher}\n${mobilePage}`, /href="\/mobile"|src="https:/);
+});
+
 test("opens network nodes through one canonical learning destination", async () => {
   const [simulationResponse, topicResponse, canvas, menu, navigation] = await Promise.all([
     render("/?learningNode=vectors-vector-spaces"),

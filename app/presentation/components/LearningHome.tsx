@@ -10,6 +10,7 @@ import type { LearningTreeNode } from "../models/LearningTreeModels";
 import { findLearningNode, findLearningPath } from "../services/LearningTreeService";
 import { imageExportService } from "../services/imageExportComposition";
 import { AppHeader } from "./AppHeader";
+import { EnderunMobileLauncher } from "./EnderunMobileLauncher";
 import { LearningNodeDetails } from "./LearningNodeDetails";
 import { LearningTree } from "./LearningTree";
 
@@ -29,7 +30,7 @@ export function LearningHome(props: LearningHomeProps) {
   const selectedPath = findLearningPath(props.tree, selectedNode.id);
   const rootNode = selectedPath[0] ?? selectedNode;
   const selectNode = (nodeId: string) => selectLearningNode(props.tree, nodeId, setSelectedNodeId, props.onSimulationSelect);
-  return <main className="learning-home"><AppHeader exportError={imageExport.error} isExporting={imageExport.isExporting} language={props.language} onExport={imageExport.exportImage} onLanguageChange={props.onLanguageChange} /><section className="learning-home-intro"><p>{UI_COPY.learningCatalogTitle}</p><h2><Link className="learning-home-title-link" href="/knowledge-network">{UI_COPY.learningHomeTitle}</Link></h2><span>{UI_COPY.learningHomeDescription}</span></section><div className="learning-explorer" id={IMAGE_EXPORT_TARGET_IDS.home}><LearningTree nodes={props.tree} selectedNodeId={selectedNode.id} onSelect={selectNode} /><LearningNodeDetails expandedNodeIds={selectedPath.map((node) => node.id)} node={rootNode} selectedNodeId={selectedNode.id} tree={props.tree} onNodeSelect={selectNode} /></div></main>;
+  return <main className="learning-home"><AppHeader exportError={imageExport.error} isExporting={imageExport.isExporting} language={props.language} onExport={imageExport.exportImage} onLanguageChange={props.onLanguageChange} /><section className="learning-home-intro"><p>{UI_COPY.learningCatalogTitle}</p><h2><Link className="learning-home-title-link" href="/knowledge-network">{UI_COPY.learningHomeTitle}</Link></h2><span>{UI_COPY.learningHomeDescription}</span><EnderunMobileLauncher /></section><div className="learning-explorer" id={IMAGE_EXPORT_TARGET_IDS.home}><LearningTree nodes={props.tree} selectedNodeId={selectedNode.id} onSelect={selectNode} /><LearningNodeDetails expandedNodeIds={selectedPath.map((node) => node.id)} node={rootNode} selectedNodeId={selectedNode.id} tree={props.tree} onNodeSelect={selectNode} /></div></main>;
 }
 
 function selectLearningNode(nodes: readonly LearningTreeNode[], nodeId: string, onNodeSelect: (nodeId: string) => void, onSimulationSelect: (simulation: SimulationDefinition) => void): void {
