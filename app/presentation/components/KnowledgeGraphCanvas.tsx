@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KNOWLEDGE_GRAPH_LAYOUT } from "../constants/knowledgeGraphConstants";
 import type { KnowledgeGraphEdge, KnowledgeGraphModel, KnowledgeGraphNode } from "../models/KnowledgeGraphModels";
 import { getConnectedNodeIds } from "../services/KnowledgeGraphService";
+import { VisualizationSurface } from "../visualization/components/VisualizationSurface";
 import { KnowledgeNodeContextMenu } from "./KnowledgeNodeContextMenu";
 
 interface KnowledgeGraphCanvasProps {
@@ -26,7 +27,7 @@ export function KnowledgeGraphCanvas(props: KnowledgeGraphCanvasProps) {
   const size = { width: props.model.width * scale, height: props.model.height * scale };
   const openMenu = (node: KnowledgeGraphNode, event: React.MouseEvent) => showNodeMenu(node, event, setMenu);
   const openNode = () => menu && props.onNodeOpen(menu.node.id);
-  return <><div className="knowledge-network-scroll"><div className="knowledge-graph-scale" style={size}><div className="knowledge-graph-canvas" style={{ width: props.model.width, height: props.model.height, transform: `scale(${scale})` }}><GraphEdges edges={props.model.edges} nodeMap={nodeMap} selectedNodeId={props.selectedNodeId} /><div className="knowledge-graph-nodes">{props.model.nodes.map((node) => <GraphNode connectedIds={connectedIds} key={node.id} node={node} selectedNodeId={props.selectedNodeId} onContextMenu={openMenu} onSelect={props.onNodeSelect} />)}</div></div></div></div>{menu && <KnowledgeNodeContextMenu label={menu.node.label} x={menu.x} y={menu.y} onClose={() => setMenu(undefined)} onOpen={openNode} />}</>;
+  return <><VisualizationSurface className="knowledge-network-scroll"><div className="knowledge-graph-scale" style={size}><div className="knowledge-graph-canvas" style={{ width: props.model.width, height: props.model.height, transform: `scale(${scale})` }}><GraphEdges edges={props.model.edges} nodeMap={nodeMap} selectedNodeId={props.selectedNodeId} /><div className="knowledge-graph-nodes">{props.model.nodes.map((node) => <GraphNode connectedIds={connectedIds} key={node.id} node={node} selectedNodeId={props.selectedNodeId} onContextMenu={openMenu} onSelect={props.onNodeSelect} />)}</div></div></div></VisualizationSurface>{menu && <KnowledgeNodeContextMenu label={menu.node.label} x={menu.x} y={menu.y} onClose={() => setMenu(undefined)} onOpen={openNode} />}</>;
 }
 
 interface GraphEdgesProps {

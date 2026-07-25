@@ -1,13 +1,13 @@
 import type { Vector3 } from "../../domain/entities/Vector3";
 import { VECTOR_CANVAS } from "../constants/vectorExplorerConstants";
 import { VECTOR_MECHANICS_CANVAS } from "../constants/vectorMechanicsConstants";
-import type { VectorCanvasRotation } from "../models/VectorCanvasRotation";
 import type { VectorMechanicsPlotModel } from "../models/VectorMechanicsPlotModel";
-import { vector3ProjectionService } from "../services/vectorCanvasComposition";
+import type { VisualizationRotation } from "../visualization/models/VisualizationRotation";
+import { visualizationProjectionService } from "../visualization/services/visualizationComposition";
 
 interface VectorMechanicsCoordinateGrid3DProps {
   readonly plot: VectorMechanicsPlotModel;
-  readonly rotation: VectorCanvasRotation;
+  readonly rotation: VisualizationRotation;
 }
 
 /** Renders the physics grid as the same rotatable 3D plane used in mathematics. */
@@ -40,6 +40,5 @@ function renderLabel(label: string, position: Vector3, props: VectorMechanicsCoo
 
 function project(vector: Vector3, props: VectorMechanicsCoordinateGrid3DProps) {
   const canvas = VECTOR_MECHANICS_CANVAS;
-  return vector3ProjectionService.project(vector, props.rotation, { originX: canvas.center, originY: canvas.center, scale: props.plot.scale });
+  return visualizationProjectionService.project(vector, props.rotation, { originX: canvas.center, originY: canvas.center, scale: props.plot.scale });
 }
-

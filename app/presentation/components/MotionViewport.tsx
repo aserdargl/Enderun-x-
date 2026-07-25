@@ -19,6 +19,7 @@ import { SPRING_VIEWBOX_HEIGHT } from "../constants/springVisualConstants";
 import { useMassDrag } from "../hooks/useMassDrag";
 import { useMotionSceneScale } from "../hooks/useMotionSceneScale";
 import type { IMassDragService } from "../services/IMassDragService";
+import { VisualizationSurface } from "../visualization/components/VisualizationSurface";
 import { RealisticSpring } from "./RealisticSpring";
 
 interface MotionViewportProps {
@@ -52,12 +53,12 @@ export function MotionViewport(props: MotionViewportProps) {
   const drag = useMassDrag(props.massPosition, props.orientation, equilibriumOffsetM, props.dragService, sceneRef, props.onRelease);
   const sceneStyle = createSceneStyle(drag.displayedPosition, props.equilibriumPosition, props.orientation, sceneScale);
   return (
-    <section className={`motion-panel ${props.orientation}`}>
+    <VisualizationSurface className={`motion-panel ${props.orientation}`}>
       <h2>{UI_COPY.viewportTitle}</h2>
       <div className="motion-canvas" ref={canvasRef}>
         <div className={`motion-scene ${props.orientation}${drag.isDragging ? " is-dragging" : ""}`} ref={sceneRef} style={sceneStyle}>{renderScene(props, drag)}</div>
       </div>
-    </section>
+    </VisualizationSurface>
   );
 }
 

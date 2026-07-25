@@ -1,9 +1,9 @@
 import { UI_COPY } from "../../domain/constants/uiCopy";
 import { VECTOR_CANVAS_ZOOM } from "../constants/vectorExplorerConstants";
-import type { VectorCanvasViewportBinding } from "../hooks/useVectorCanvasViewport";
+import type { VisualizationCameraBinding } from "../visualization/hooks/useVisualizationCamera";
 
 interface VectorCanvasToolbarProps {
-  readonly viewport: VectorCanvasViewportBinding;
+  readonly viewport: VisualizationCameraBinding;
 }
 
 /** Renders compact camera controls over a vector canvas. */

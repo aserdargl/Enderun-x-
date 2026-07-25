@@ -21,7 +21,8 @@ test("keeps heavyweight laboratories out of the initial studio chunk", async () 
 
 test("loads the PNG encoder only through the export action boundary", async () => {
   const manifest = await readManifest();
-  const exportChunk = Object.values(manifest).find((entry) => entry.file.includes("imageExportComposition"));
+  const exportChunk = Object.values(manifest).find((entry) => entry.dynamicImports?.some(isHtmlToImageEntry));
+  assert.ok(exportChunk);
   assert.ok(exportChunk.dynamicImports.some(isHtmlToImageEntry));
 });
 

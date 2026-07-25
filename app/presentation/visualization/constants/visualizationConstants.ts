@@ -1,0 +1,1 @@
+export const VISUALIZATION_DEGREES_TO_RADIANS = Math.PI / 180;

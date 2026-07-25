@@ -116,7 +116,7 @@ test("wires Calculus through the catalog, composition root, and shared graph con
   assert.match(catalog, /calculusWorkbench[\s\S]*isAvailable: true/);
   assert.match(lazyWorkspace, /SIMULATION_TOPIC_IDS\.calculusWorkbench[\s\S]*<CalculusWorkspace/);
   assert.match(composition, /new NumericalCalculusService\(expressionEvaluator, symbolicService\)/);
-  assert.match(graph, /data-graph-surface="true"/);
+  assert.match(graph, /<VisualizationSurface className="calculus-graph-card"/);
   assert.match(mathInput, /<math-field[\s\S]*getValue\("ascii-math"\)/);
   assert.doesNotMatch(`${shell}\n${graph}`, /new NumericalCalculusService|new FunctionExpressionEvaluator/);
   assert.doesNotMatch(shell, /CalculusLab|ComputeEngine/);

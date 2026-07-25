@@ -1074,13 +1074,13 @@ test("prevents page-local graph rendering from returning", async () => {
 test("pans every central graph with pointer capture and synchronized axes", async () => {
   const [graph, hook, viewport, styles] = await Promise.all([
     readFile(new URL("../app/presentation/components/graphs/CartesianLineGraph.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/presentation/hooks/useGraphPan.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/presentation/services/GraphViewportService.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/presentation/visualization/hooks/useVisualizationPan.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/presentation/visualization/services/VisualizationViewportService.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
   assert.match(graph, /className="graph-pan-surface"[\s\S]*onPointerDown[\s\S]*onPointerMove[\s\S]*onPointerUp[\s\S]*onPointerCancel/);
-  assert.match(graph, /createPannedGraphModel[\s\S]*renderGrid\(model\)[\s\S]*translate\(\$\{offset\.x\} \$\{offset\.y\}\)/);
-  assert.match(hook, /setPointerCapture[\s\S]*getBoundingClientRect[\s\S]*GRAPH_VIEW_WIDTH/);
+  assert.match(graph, /translateGraph[\s\S]*renderGrid\(model\)[\s\S]*translate\(\$\{offset\.x\} \$\{offset\.y\}\)/);
+  assert.match(hook, /setPointerCapture[\s\S]*getBoundingClientRect[\s\S]*dimensions\.width/);
   assert.match(viewport, /minimumX: model\.minimumX \+ xShift[\s\S]*maximumY: model\.maximumY \+ yShift/);
   assert.match(styles, /\.response-chart\.is-panning\s*{[^}]*cursor:\s*grabbing/);
   assert.match(styles, /\.graph-pan-surface\s*{[^}]*touch-action:\s*none/);
@@ -1588,14 +1588,14 @@ test("parses vector equations and renders the shared state in 3D", async () => {
     readFile(new URL("../app/domain/services/VectorEquationParser.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/presentation/components/VectorEquationInput.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/presentation/components/VectorSpaceCanvas3D.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/presentation/hooks/useVectorCanvasRotation.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/presentation/services/Vector3ProjectionService.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/presentation/visualization/hooks/useVisualizationRotation.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/presentation/visualization/services/VisualizationProjectionService.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/presentation/components/VectorSpaceExplorer.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(parser, /VECTOR_EQUATION_PATTERN[\s\S]*components\.length === dimension[\s\S]*Number\.isFinite/);
   assert.match(equationInput, /aria-invalid=\{!result\.isSuccess\}/);
-  assert.match(canvas3D, /useVectorCanvasRotation[\s\S]*vector3ProjectionService\.project/);
-  assert.match(rotationHook, /setPointerCapture[\s\S]*VECTOR_3D_ROTATION\.sensitivity[\s\S]*update\(\{ yaw/);
+  assert.match(canvas3D, /useVisualizationRotation[\s\S]*visualizationProjectionService\.project/);
+  assert.match(rotationHook, /setPointerCapture[\s\S]*configuration\.sensitivity[\s\S]*update\(\{ yaw/);
   assert.match(projection, /horizontal[\s\S]*depth[\s\S]*vertical[\s\S]*viewport\.originX/);
   assert.match(explorer, /is3D \? <VectorSpaceCanvas3D[\s\S]*: <VectorSpaceCanvas/);
 });
@@ -1704,7 +1704,7 @@ test("auto-fits enlarged vectors and coefficients in both vector canvases", asyn
   assert.match(explorer, /viewportService\.create[\s\S]*viewport=\{viewport\}/);
   assert.match(canvas, /viewport=\{props\.viewport\}/);
   assert.match(canvas, /viewport\.xGridValues[\s\S]*viewport\.yGridValues/);
-  assert.match(canvas3D, /viewport\.gridValues[\s\S]*vector3ProjectionService\.project/);
+  assert.match(canvas3D, /viewport\.gridValues[\s\S]*visualizationProjectionService\.project/);
   assert.match(drag, /viewport\.originX\) \/ viewport\.scale[\s\S]*viewport\.originY - canvasY\) \/ viewport\.scale/);
   assert.doesNotMatch(`${canvas}\n${canvas3D}\n${drag}`, /VECTOR_CANVAS\.scale|VECTOR_CANVAS\.gridExtent/);
   assert.match(constants, /maximumScale: 60[\s\S]*fitRadius: 240[\s\S]*preferredGridPixels: 60/);
@@ -1712,12 +1712,12 @@ test("auto-fits enlarged vectors and coefficients in both vector canvases", asyn
 
 test("keeps the vector origin and pan offset fixed across every zoom path", async () => {
   const [viewportHook, viewportService] = await Promise.all([
-    readFile(new URL("../app/presentation/hooks/useVectorCanvasViewport.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/presentation/visualization/hooks/useVisualizationCamera.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/presentation/services/VectorViewportService.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(viewportHook, /zoomIn = \(\) => setCamera\(\(current\) => zoomCamera\(current/);
-  assert.match(viewportHook, /updateZoom[\s\S]*zoomCamera\(current, Math\.exp/);
-  assert.match(viewportHook, /return \{ \.\.\.camera, zoom \}/);
+  assert.match(viewportHook, /zoomIn = \(\) => setCamera\(\(current\) => zoom\(current/);
+  assert.match(viewportHook, /updateZoom[\s\S]*setCamera\(\(current\) => zoom\(current/);
+  assert.match(viewportHook, /visualizationViewportService\.zoomCamera/);
   assert.match(viewportService, /originX = VECTOR_CANVAS\.center \+ camera\.offsetX/);
   assert.match(viewportService, /originY = VECTOR_CANVAS\.center \+ camera\.offsetY/);
   assert.doesNotMatch(viewportHook, /offsetX:.*ratio|offsetY:.*ratio/);

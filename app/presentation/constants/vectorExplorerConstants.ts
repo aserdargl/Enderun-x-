@@ -8,7 +8,6 @@ export const VECTOR_ARROW_MARKER = { width: 7, height: 7, refX: 6, refY: 2.5, pa
 export const VECTOR_CANVAS_IDS = { twoDimensional: "vector-space-canvas-2d", threeDimensional: "vector-space-canvas-3d" } as const;
 export const VECTOR_CANVAS_ZOOM = { minimum: 0.5, maximum: 4, sensitivity: 0.002, maximumWheelDelta: 100, centered: 1, buttonFactor: 1.2 } as const;
 export const VECTOR_3D_ROTATION = { yaw: -35, pitch: 24, sensitivity: 0.45, minimumPitch: -90, maximumPitch: 90 } as const;
-export const DEGREES_TO_RADIANS = Math.PI / 180;
 export const VECTOR_SPAN_WIREFRAME = { divisions: 10, extentRatio: 0.62, independenceEpsilon: 1e-8, visibleRank: 2 } as const;
 export const VECTOR_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
 export const VECTOR_DECIMAL_PLACES = 2;

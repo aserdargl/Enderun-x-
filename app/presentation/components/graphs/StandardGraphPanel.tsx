@@ -1,6 +1,7 @@
 import type { GraphLineMode } from "../../constants/graphConstants";
 import type { GraphMetricDefinition } from "../../models/GraphMetricDefinition";
 import type { GraphRenderModel } from "../../models/GraphRenderModel";
+import { VisualizationSurface } from "../../visualization/components/VisualizationSurface";
 import { GraphMetricSelector } from "../GraphMetricSelector";
 import { CartesianLineGraph } from "./CartesianLineGraph";
 
@@ -18,7 +19,7 @@ interface StandardGraphPanelProps<TId extends string> {
 /** Renders the shared Enderun graph shell and Cartesian plot. */
 export function StandardGraphPanel<TId extends string>(props: StandardGraphPanelProps<TId>) {
   const panelClassName = `graph-panel${props.className ? ` ${props.className}` : ""}`;
-  return <section className={panelClassName} data-graph-surface="true">{renderHeader(props)}<CartesianLineGraph ariaLabel={`${props.title}: ${props.metric.axisLabel}`} mode={props.mode} model={props.model} xAxisLabel={props.xAxisLabel} yAxisLabel={props.metric.axisLabel} /></section>;
+  return <VisualizationSurface className={panelClassName}>{renderHeader(props)}<CartesianLineGraph ariaLabel={`${props.title}: ${props.metric.axisLabel}`} mode={props.mode} model={props.model} xAxisLabel={props.xAxisLabel} yAxisLabel={props.metric.axisLabel} /></VisualizationSurface>;
 }
 
 function renderHeader<TId extends string>(props: StandardGraphPanelProps<TId>) {

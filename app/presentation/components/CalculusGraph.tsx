@@ -1,12 +1,13 @@
 import { useId, useState } from "react";
-import { CALCULUS_OPERATION_IDS } from "../../domain/constants/calculusConstants";
+import { CALCULUS_NUMERICS, CALCULUS_OPERATION_IDS } from "../../domain/constants/calculusConstants";
 import { UI_COPY } from "../../domain/constants/uiCopy";
 import type { CalculusAnalysis, CalculusPlotPoint } from "../../domain/entities/CalculusAnalysis";
 import type { CalculusRequest } from "../../domain/entities/CalculusRequest";
-import { CALCULUS_GRAPH } from "../constants/calculusUiConstants";
-import { useCalculusGraphViewport } from "../hooks/useCalculusGraphViewport";
+import { CALCULUS_GRAPH, CALCULUS_GRAPH_INTERACTION } from "../constants/calculusUiConstants";
 import { createCalculusEvaluationPoint } from "../services/CalculusEvaluationPoint";
 import { createCalculusVariableNotation } from "../services/CalculusVariableNotation";
+import { VisualizationSurface } from "../visualization/components/VisualizationSurface";
+import { useVisualizationRange } from "../visualization/hooks/useVisualizationRange";
 
 interface CalculusGraphProps {
   readonly analysis?: CalculusAnalysis;
@@ -26,9 +27,15 @@ export function CalculusGraph(props: CalculusGraphProps) {
   const [showsIntegralArea, setShowsIntegralArea] = useState(true);
   const scale = createScale(props.analysis);
   const evaluationPoint = createCalculusEvaluationPoint(props.request, props.analysis);
-  const viewport = useCalculusGraphViewport(props.request, props.onViewportChange);
+  const viewport = useVisualizationRange(createViewportConfiguration(props.request), props.onViewportChange);
   const traceMove = (event: React.PointerEvent<SVGSVGElement>) => updateTrace(event, props, scale, viewport.onPointerMove, setTrace);
-  return <section className="calculus-graph-card" data-graph-surface="true"><GraphHeader {...props} evaluationPoint={evaluationPoint} showsIntegralArea={showsIntegralArea} onIntegralAreaToggle={() => setShowsIntegralArea((current) => !current)} /><div className="calculus-graph-stage"><svg aria-label={UI_COPY.calculusGraph} className={viewport.isPanning ? "is-panning" : undefined} viewBox={`0 0 ${CALCULUS_GRAPH.width} ${CALCULUS_GRAPH.height}`} onPointerDown={viewport.onPointerDown} onPointerMove={traceMove} onPointerUp={viewport.onPointerEnd} onPointerCancel={viewport.onPointerEnd} onPointerLeave={() => setTrace(null)} onWheel={viewport.onWheel}><GraphGrid request={props.request} scale={scale} /><GraphCurves analysis={props.analysis} evaluationPoint={evaluationPoint} request={props.request} scale={scale} showsIntegralArea={showsIntegralArea} /><TraceOverlay trace={trace} variable={props.request.operationVariable} /></svg></div><RangeEditor {...props} /></section>;
+  return <VisualizationSurface className="calculus-graph-card"><GraphHeader {...props} evaluationPoint={evaluationPoint} showsIntegralArea={showsIntegralArea} onIntegralAreaToggle={() => setShowsIntegralArea((current) => !current)} /><div className="calculus-graph-stage"><svg aria-label={UI_COPY.calculusGraph} className={viewport.isPanning ? "is-panning" : undefined} viewBox={`0 0 ${CALCULUS_GRAPH.width} ${CALCULUS_GRAPH.height}`} onPointerDown={viewport.onPointerDown} onPointerMove={traceMove} onPointerUp={viewport.onPointerEnd} onPointerCancel={viewport.onPointerEnd} onPointerLeave={() => setTrace(null)} onWheel={viewport.onWheel}><GraphGrid request={props.request} scale={scale} /><GraphCurves analysis={props.analysis} evaluationPoint={evaluationPoint} request={props.request} scale={scale} showsIntegralArea={showsIntegralArea} /><TraceOverlay trace={trace} variable={props.request.operationVariable} /></svg></div><RangeEditor {...props} /></VisualizationSurface>;
+}
+
+function createViewportConfiguration(request: CalculusRequest) {
+  const zoom = { minimumSpan: CALCULUS_NUMERICS.minimumRange, maximumWheelDelta: CALCULUS_GRAPH_INTERACTION.maximumWheelDelta, wheelSensitivity: CALCULUS_GRAPH_INTERACTION.wheelSensitivity };
+  return { range: { minimum: request.rangeMinimum, maximum: request.rangeMaximum }, viewWidth: CALCULUS_GRAPH.width,
+    plotLeft: CALCULUS_GRAPH.left, plotRight: CALCULUS_GRAPH.right, dragButton: CALCULUS_GRAPH_INTERACTION.dragButton, zoom };
 }
 
 function updateTrace(event: React.PointerEvent<SVGSVGElement>, props: CalculusGraphProps, scale: GraphScale, moveViewport: (event: React.PointerEvent<SVGSVGElement>) => boolean, setTrace: (trace: TracePoint | null) => void): void {

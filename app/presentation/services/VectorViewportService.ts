@@ -1,8 +1,8 @@
 import type { VectorDimension } from "../../domain/entities/VectorDimension";
 import type { Vector3 } from "../../domain/entities/Vector3";
 import { VECTOR_CANVAS } from "../constants/vectorExplorerConstants";
-import type { VectorCanvasCamera } from "../models/VectorCanvasCamera";
 import type { VectorViewportModel } from "../models/VectorViewportModel";
+import type { VisualizationCamera } from "../visualization/models/VisualizationCamera";
 
 const UNIT_COEFFICIENT = 1;
 const MINIMUM_VISIBLE_MAGNITUDE = 1;
@@ -10,7 +10,7 @@ const MINIMUM_VISIBLE_MAGNITUDE = 1;
 /** Calculates one auto-fit camera and grid model for 2D and 3D vector views. */
 export class VectorViewportService {
   /** Fits basis, scaled, cumulative, and target vectors inside the canvas. */
-  public create(vectors: readonly Vector3[], target: Vector3, coefficients: readonly number[], areCoefficientsEnabled: boolean, dimension: VectorDimension, camera: VectorCanvasCamera): VectorViewportModel {
+  public create(vectors: readonly Vector3[], target: Vector3, coefficients: readonly number[], areCoefficientsEnabled: boolean, dimension: VectorDimension, camera: VisualizationCamera): VectorViewportModel {
     const points = getDisplayPoints(vectors, target, coefficients, areCoefficientsEnabled);
     const magnitude = Math.max(MINIMUM_VISIBLE_MAGNITUDE, ...points.map((point) => getMagnitude(point, dimension)));
     const baseScale = Math.min(VECTOR_CANVAS.maximumScale, VECTOR_CANVAS.fitRadius / magnitude);
@@ -18,7 +18,7 @@ export class VectorViewportService {
   }
 }
 
-function createViewport(scale: number, camera: VectorCanvasCamera): VectorViewportModel {
+function createViewport(scale: number, camera: VisualizationCamera): VectorViewportModel {
   const originX = VECTOR_CANVAS.center + camera.offsetX;
   const originY = VECTOR_CANVAS.center + camera.offsetY;
   const gridStep = getNiceStep(VECTOR_CANVAS.preferredGridPixels / scale);

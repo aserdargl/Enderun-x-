@@ -9,6 +9,7 @@ import {
   GRAPH_MARGIN_LEFT,
   GRAPH_MARGIN_RIGHT,
   GRAPH_MARGIN_TOP,
+  GRAPH_PRIMARY_POINTER_BUTTON,
   GRAPH_STROKE_WIDTHS,
   GRAPH_TICK_BASELINE_OFFSET,
   GRAPH_TICK_LABEL_OFFSET,
@@ -19,10 +20,10 @@ import {
   GRAPH_Y_DIVISIONS,
   type GraphLineMode,
 } from "../../constants/graphConstants";
-import { useGraphPan } from "../../hooks/useGraphPan";
-import type { GraphPanOffset } from "../../models/GraphPanOffset";
 import type { GraphRenderModel } from "../../models/GraphRenderModel";
-import { createPannedGraphModel } from "../../services/GraphViewportService";
+import { useVisualizationPan } from "../../visualization/hooks/useVisualizationPan";
+import type { VisualizationOffset } from "../../visualization/models/VisualizationOffset";
+import { visualizationViewportService } from "../../visualization/services/visualizationComposition";
 
 interface CartesianLineGraphProps {
   readonly ariaLabel: string;
@@ -35,12 +36,12 @@ interface CartesianLineGraphProps {
 /** Renders the standard Enderun Cartesian line graph. */
 export function CartesianLineGraph(props: CartesianLineGraphProps) {
   const clipPathId = `graph-clip-${useId().replaceAll(":", "")}`;
-  const pan = useGraphPan();
-  const model = createPannedGraphModel(props.model, pan.offset, getPlotWidth(), getPlotHeight());
+  const pan = useVisualizationPan({ width: GRAPH_VIEW_WIDTH, height: GRAPH_VIEW_HEIGHT, pointerButton: GRAPH_PRIMARY_POINTER_BUTTON });
+  const model = visualizationViewportService.translateGraph(props.model, pan.offset, getPlotWidth(), getPlotHeight());
   return <div className="response-chart-frame">{renderChart(props, model, clipPathId, pan)}</div>;
 }
 
-function renderChart(props: CartesianLineGraphProps, model: GraphRenderModel, clipPathId: string, pan: ReturnType<typeof useGraphPan>) {
+function renderChart(props: CartesianLineGraphProps, model: GraphRenderModel, clipPathId: string, pan: ReturnType<typeof useVisualizationPan>) {
   const className = `response-chart${pan.isPanning ? " is-panning" : ""}`;
   return <svg className={className} viewBox={`0 0 ${GRAPH_VIEW_WIDTH} ${GRAPH_VIEW_HEIGHT}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={props.ariaLabel}>
     {renderClipPath(clipPathId)}{renderBackground()}{renderGrid(model)}
@@ -53,7 +54,7 @@ function renderGrid(model: GraphRenderModel) {
   return <>{renderVerticalGrid(model.minimumX, model.maximumX)}{renderHorizontalGrid(model.minimumY, model.maximumY)}</>;
 }
 
-function renderResponse(props: CartesianLineGraphProps, clipPathId: string, offset: GraphPanOffset) {
+function renderResponse(props: CartesianLineGraphProps, clipPathId: string, offset: VisualizationOffset) {
   const transform = `translate(${offset.x} ${offset.y})`;
   const response = props.mode === GRAPH_LINE_MODES.static ? renderStaticCurve(props.model) : renderLiveCurve(props.model);
   return <g className="graph-pannable-content" clipPath={`url(#${clipPathId})`} transform={transform}>{response}</g>;
@@ -109,7 +110,7 @@ function renderBackground() {
   return <rect className="graph-background" fill={GRAPH_COLORS.background} x={GRAPH_MARGIN_LEFT} y={GRAPH_MARGIN_TOP} width={getPlotWidth()} height={getPlotHeight()} />;
 }
 
-function renderPanSurface(pan: ReturnType<typeof useGraphPan>) {
+function renderPanSurface(pan: ReturnType<typeof useVisualizationPan>) {
   return <rect className="graph-pan-surface" x={GRAPH_MARGIN_LEFT} y={GRAPH_MARGIN_TOP} width={getPlotWidth()} height={getPlotHeight()} onPointerDown={pan.onPointerDown} onPointerMove={pan.onPointerMove} onPointerUp={pan.onPointerUp} onPointerCancel={pan.onPointerCancel} />;
 }
 
