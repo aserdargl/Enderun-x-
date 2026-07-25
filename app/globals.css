@@ -746,6 +746,14 @@ button {
   width: 100%;
 }
 
+.workspace-loading-fallback {
+  background: linear-gradient(100deg, var(--panel) 20%, #ffffff 50%, var(--panel) 80%);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  grid-column: 2;
+  min-height: 420px;
+}
+
 .simulation-page-reference {
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   border: 1px solid var(--line);

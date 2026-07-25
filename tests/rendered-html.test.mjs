@@ -4,6 +4,7 @@ import test from "node:test";
 
 const STUDIO_SOURCE_PATHS = [
   "EnderunStudio.tsx",
+  "components/LazyStudioWorkspace.tsx",
   "components/StudioShell.tsx",
   "hooks/useAnimationClock.ts",
   "hooks/useSpringControls.ts",
@@ -1451,7 +1452,7 @@ test("opens an interactive vectors and vector spaces workspace through the gener
   assert.match(mathematics, /SIMULATION_TOPIC_IDS\.vectorsVectorSpaces[\s\S]*isAvailable: true/);
   assert.match(details, /props\.onSimulationSelect\(simulation\)/);
   assert.match(rail, /onSimulationSelect=\{props\.onSimulationSelect\}/);
-  assert.match(studio, /id === SIMULATION_TOPIC_IDS\.vectorsVectorSpaces\) return <VectorSpaceExplorer/);
+  assert.match(studio, /simulationId === SIMULATION_TOPIC_IDS\.vectorsVectorSpaces\) return <VectorSpaceExplorer/);
   assert.match(explorer, /VectorExplorerParameters[\s\S]*VectorSpaceCanvas3D[\s\S]*VectorSpaceSummary/);
   assert.match(service, /createColumnMatrix\(vectors, dimension\)/);
   assert.match(service, /rank === augmentedRank/);

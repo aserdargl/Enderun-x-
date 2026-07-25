@@ -18,8 +18,9 @@ test("keeps EnderunStudio focused on composition", async () => {
 });
 
 test("isolates concrete dependency construction in the composition root", async () => {
-  const [composition, shell, springHook, dependencies] = await Promise.all([
+  const [composition, calculusComposition, shell, springHook, dependencies] = await Promise.all([
     read("services/studioComposition.ts"),
+    read("services/calculusComposition.ts"),
     read("components/StudioShell.tsx"),
     read("hooks/useSpringStudio.ts"),
     read("models/StudioDependencies.ts"),
@@ -30,6 +31,8 @@ test("isolates concrete dependency construction in the composition root", async 
   assert.doesNotMatch(`${shell}\n${springHook}`, /new [A-Z]/);
   assert.match(shell, /dependencies\.parameterBoundaryUpdater\.execute/);
   assert.match(shell, /dependencies\.massDragService/);
+  assert.doesNotMatch(composition, /ComputeEngine|Calculus/);
+  assert.match(calculusComposition, /new ComputeEngine/);
 });
 
 test("keeps removed monolithic behavior from returning", async () => {
@@ -41,4 +44,18 @@ test("keeps removed monolithic behavior from returning", async () => {
   assert.doesNotMatch(studio, /function renderActiveWorkspace|function applyRelease|function createGraphModel/);
   assert.match(shell, /renderActiveWorkspace/);
   assert.match(parameters, /applyRelease/);
+});
+
+test("keeps heavyweight workspaces behind one lazy routing boundary", async () => {
+  const [shell, lazyWorkspace, composition] = await Promise.all([
+    read("components/StudioShell.tsx"),
+    read("components/LazyStudioWorkspace.tsx"),
+    read("services/studioComposition.ts"),
+  ]);
+  assert.doesNotMatch(shell, /from "\.\/(CalculusLab|MatrixLab|VectorMechanicsLab|VectorSpaceExplorer)"/);
+  assert.match(lazyWorkspace, /lazy\(\(\) => import\("\.\/CalculusWorkspace"\)/);
+  assert.match(lazyWorkspace, /lazy\(\(\) => import\("\.\/MatrixLab"\)/);
+  assert.match(lazyWorkspace, /lazy\(\(\) => import\("\.\/VectorMechanicsLab"\)/);
+  assert.match(lazyWorkspace, /lazy\(\(\) => import\("\.\/VectorSpaceExplorer"\)/);
+  assert.doesNotMatch(composition, /@cortex-js\/compute-engine/);
 });

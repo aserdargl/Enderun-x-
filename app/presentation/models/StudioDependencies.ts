@@ -6,8 +6,6 @@ import type { SpringMassState } from "../../domain/entities/SpringMassState";
 import type { SpringMechanics } from "../../domain/entities/SpringMechanics";
 import type { SystemOrientation } from "../../domain/entities/SystemOrientation";
 import type { Result } from "../../shared/Result";
-import type { ICalculusService } from "../../domain/services/ICalculusService";
-import type { ICalculusVariableDetector } from "../../domain/services/ICalculusVariableDetector";
 import type { GraphModelRequest } from "./GraphModelRequest";
 import type { GraphRenderModel } from "./GraphRenderModel";
 import type { IMassDragService } from "../services/IMassDragService";
@@ -38,8 +36,6 @@ export interface ParameterBoundaryUpdater {
 }
 
 export interface StudioDependencies {
-  readonly calculusService: ICalculusService;
-  readonly calculusVariableDetector: ICalculusVariableDetector;
   readonly massDragService: IMassDragService;
   readonly simulationRunner: SimulationRunner;
   readonly metricCalculator: SimulationMetricCalculator;

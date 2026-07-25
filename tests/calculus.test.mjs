@@ -111,14 +111,15 @@ test("propagates a non-x variable through derivative and integral notation", asy
 });
 
 test("wires Calculus through the catalog, composition root, and shared graph contract", async () => {
-  const paths = ["../app/presentation/constants/mathematicsFoundations.ts", "../app/presentation/components/StudioShell.tsx", "../app/presentation/services/studioComposition.ts", "../app/presentation/components/CalculusGraph.tsx", "../app/presentation/components/CalculusMathInput.tsx"];
-  const [catalog, shell, composition, graph, mathInput] = await Promise.all(paths.map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const paths = ["../app/presentation/constants/mathematicsFoundations.ts", "../app/presentation/components/StudioShell.tsx", "../app/presentation/components/LazyStudioWorkspace.tsx", "../app/presentation/services/calculusComposition.ts", "../app/presentation/components/CalculusGraph.tsx", "../app/presentation/components/CalculusMathInput.tsx"];
+  const [catalog, shell, lazyWorkspace, composition, graph, mathInput] = await Promise.all(paths.map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   assert.match(catalog, /calculusWorkbench[\s\S]*isAvailable: true/);
-  assert.match(shell, /SIMULATION_TOPIC_IDS\.calculusWorkbench[\s\S]*<CalculusLab/);
-  assert.match(composition, /new NumericalCalculusService\(functionExpressionEvaluator, symbolicCalculusService\)/);
+  assert.match(lazyWorkspace, /SIMULATION_TOPIC_IDS\.calculusWorkbench[\s\S]*<CalculusWorkspace/);
+  assert.match(composition, /new NumericalCalculusService\(expressionEvaluator, symbolicService\)/);
   assert.match(graph, /data-graph-surface="true"/);
   assert.match(mathInput, /<math-field[\s\S]*getValue\("ascii-math"\)/);
   assert.doesNotMatch(`${shell}\n${graph}`, /new NumericalCalculusService|new FunctionExpressionEvaluator/);
+  assert.doesNotMatch(shell, /CalculusLab|ComputeEngine/);
 });
 
 test("keeps all detachable Calculus areas on the shared external-window path", async () => {

@@ -15,11 +15,12 @@ async function readStudioSources() {
 }
 
 test("routes every visual page through the shared PNG export flow", async () => {
-  const [header, home, network, studio, workspace, vectors, vectorMechanics, matrices, tensors, calculus, renderer] = await Promise.all([
+  const [header, home, network, studio, lazyWorkspace, workspace, vectors, vectorMechanics, matrices, tensors, calculus, renderer] = await Promise.all([
     read("app/presentation/components/AppHeader.tsx"),
     read("app/presentation/components/LearningHome.tsx"),
     read("app/presentation/components/KnowledgeNetworkPage.tsx"),
     readStudioSources(),
+    read("app/presentation/components/LazyStudioWorkspace.tsx"),
     read("app/presentation/components/SimulationWorkspace.tsx"),
     read("app/presentation/components/VectorSpaceExplorer.tsx"),
     read("app/presentation/components/VectorMechanicsLab.tsx"),
@@ -31,9 +32,12 @@ test("routes every visual page through the shared PNG export flow", async () => 
   assert.match(header, /onClick=\{props\.onExport\}/);
   assert.match(`${home}\n${network}\n${studio}`, /IMAGE_EXPORT_TARGET_IDS\.home/);
   assert.match(`${home}\n${network}\n${studio}`, /IMAGE_EXPORT_TARGET_IDS\.knowledgeNetwork/);
+  assert.match(studio, /<LazyStudioWorkspace/);
+  assert.match(lazyWorkspace, /exportTargetId=\{props\.exportTargetId\}/);
   assert.match(`${workspace}\n${vectors}\n${vectorMechanics}\n${matrices}\n${tensors}\n${calculus}`, /id=\{props\.exportTargetId\}/);
-  assert.equal((studio.match(/IMAGE_EXPORT_TARGET_IDS\.simulation/g) ?? []).length, 7);
   assert.match(renderer, /toPng\(element/);
+  assert.match(renderer, /await import\("html-to-image"\)/);
+  assert.doesNotMatch(renderer, /import \{ toPng \} from "html-to-image"/);
   assert.match(renderer, /inlineSvgStyles\(element\)/);
   assert.match(renderer, /restoreStyles\(\)/);
 });

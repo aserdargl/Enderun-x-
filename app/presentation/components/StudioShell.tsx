@@ -15,16 +15,12 @@ import { findLearningPath } from "../services/LearningTreeService";
 import { applyPreset, applyRelease, updateParameter } from "../services/StudioParameterUpdater";
 import { AppHeader } from "./AppHeader";
 import { CatalogRail } from "./CatalogRail";
-import { CalculusLab } from "./CalculusLab";
 import { EquationBrowser } from "./EquationBrowser";
 import { EquationPanel } from "./EquationPanel";
 import { EquationSymbolsWindow } from "./EquationSymbolsWindow";
+import { isLazyStudioWorkspace, LazyStudioWorkspace } from "./LazyStudioWorkspace";
 import { LearningHome } from "./LearningHome";
-import { MatrixLab } from "./MatrixLab";
 import { SimulationWorkspace } from "./SimulationWorkspace";
-import { TensorTopicPlaceholder } from "./TensorTopicPlaceholder";
-import { VectorMechanicsLab } from "./VectorMechanicsLab";
-import { VectorSpaceExplorer } from "./VectorSpaceExplorer";
 
 interface StudioShellProps {
   readonly navigation: ReturnType<typeof useStudioNavigation>;
@@ -46,11 +42,7 @@ function renderHeader(props: StudioShellProps) {
 
 function renderActiveWorkspace(props: StudioShellProps) {
   const id = props.navigation.activeSimulationId;
-  if (id === SIMULATION_TOPIC_IDS.vectorsVectorSpaces) return <VectorSpaceExplorer exportTargetId={IMAGE_EXPORT_TARGET_IDS.simulation} />;
-  if (id === SIMULATION_TOPIC_IDS.vectorMechanics) return <VectorMechanicsLab exportTargetId={IMAGE_EXPORT_TARGET_IDS.simulation} />;
-  if (id === SIMULATION_TOPIC_IDS.matricesMatrixAlgebra) return <MatrixLab exportTargetId={IMAGE_EXPORT_TARGET_IDS.simulation} onOpenTensorTopic={() => props.navigation.setActiveSimulationId(SIMULATION_TOPIC_IDS.tensorsMultidimensionalArrays)} />;
-  if (id === SIMULATION_TOPIC_IDS.tensorsMultidimensionalArrays) return <TensorTopicPlaceholder exportTargetId={IMAGE_EXPORT_TARGET_IDS.simulation} />;
-  if (id === SIMULATION_TOPIC_IDS.calculusWorkbench) return <CalculusLab detector={props.dependencies.calculusVariableDetector} exportTargetId={IMAGE_EXPORT_TARGET_IDS.simulation} service={props.dependencies.calculusService} />;
+  if (isLazyStudioWorkspace(id)) return <LazyStudioWorkspace simulationId={id} exportTargetId={IMAGE_EXPORT_TARGET_IDS.simulation} onOpenTensorTopic={() => props.navigation.setActiveSimulationId(SIMULATION_TOPIC_IDS.tensorsMultidimensionalArrays)} />;
   return renderSpringWorkspace(props);
 }
 

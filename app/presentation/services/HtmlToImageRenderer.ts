@@ -1,4 +1,3 @@
-import { toPng } from "html-to-image";
 import { failure, success, type Result } from "../../shared/Result";
 import { IMAGE_EXPORT, SVG_EXPORT_STYLE_PROPERTIES } from "../constants/imageExportConstants";
 import type { IImageRenderer } from "./IImageRenderer";
@@ -8,6 +7,7 @@ export class HtmlToImageRenderer implements IImageRenderer {
   public async render(element: HTMLElement): Promise<Result<string>> {
     const restoreStyles = inlineSvgStyles(element);
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(element, {
         backgroundColor: IMAGE_EXPORT.backgroundColor,
         pixelRatio: IMAGE_EXPORT.pixelRatio,
