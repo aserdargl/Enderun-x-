@@ -196,7 +196,9 @@ test("opens Enderun Mobile beside Export image and redirects the legacy iframe r
   assert.match(header, /href=\{MOBILE_APP_SOURCE\}[\s\S]*target="_blank"/);
   assert.match(styles, /\.mobile-app-action\s*{[\s\S]*width:\s*34px/);
   assert.equal(mobileResponse.status, 308);
-  assert.match(mobileResponse.headers.get("location"), /ais-pre-.+\.run\.app/);
+  assert.equal(mobileResponse.headers.get("location"), "https://enderun.ai.studio/");
+  assert.match(constants, /MOBILE_APP_SOURCE\s*=\s*\r?\n?\s*"https:\/\/enderun\.ai\.studio\/"/);
+  assert.doesNotMatch(constants, /ais-pre-.+\.run\.app/);
   assert.doesNotMatch(`${header}\n${constants}`, /MOBILE_APP_ROUTE|iframe|geolocation/);
 });
 
